@@ -51,6 +51,11 @@ jobs:
               open(path, 'w', encoding='utf-8').write(text.replace('Text("AbsentMotion"', 'Text("Motion Loom"'))
           EOF
           python3 /tmp/rename.py
+      - name: Use the Motion Loom icon
+        run: |
+          mkdir -p android/src/main/res/drawable-nodpi
+          curl -fsSL -o android/src/main/res/drawable-nodpi/ml_icon.png "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/motion-loom-app-icon.png"
+          printf '%s\n' '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">' '<background android:drawable="@drawable/ml_icon" />' '<foreground android:drawable="@android:color/transparent" />' '</adaptive-icon>' > android/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
       - name: Build Skia
         run: tools/build_skia.sh
       - name: Build an installable test APK
