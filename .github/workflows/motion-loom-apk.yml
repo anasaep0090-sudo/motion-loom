@@ -34,37 +34,10 @@ jobs:
         run: |
           rm -rf third_party/whisper.cpp/models third_party/whisper.cpp/examples third_party/whisper.cpp/bindings third_party/ncnn/examples third_party/ncnn/benchmark third_party/ncnn/python third_party/ncnn/images
           echo 'org.gradle.java.home=/usr/lib/jvm/java-21-openjdk-amd64' >> gradle.properties
-      - name: Rename to Motion Loom
+      - name: Apply Motion Loom changes
         run: |
-          sed -i '/manifestPlaceholders\["appLabel"\]/s/AbsentMotion/Motion Loom/g' android/build.gradle.kts
-          grep -q 'Motion Loom' android/build.gradle.kts
-      - name: Rename text inside the app
-        run: |
-          cat > /tmp/rename.py <<'EOF'
-          import glob, re
-          for path in glob.glob('shared/res/values*/strings.xml'):
-              lines = open(path, encoding='utf-8').read().split('\n')
-              lines = [l if 'update_external' in l else re.sub(r'(?<![/\w])AbsentMotion', 'Motion Loom', l) for l in lines]
-              open(path, 'w', encoding='utf-8').write('\n'.join(lines))
-          for path in glob.glob('**/*.kt', recursive=True):
-              text = open(path, encoding='utf-8').read()
-              if 'Text("AbsentMotion"' in text:
-                  open(path, 'w', encoding='utf-8').write(text.replace('Text("AbsentMotion"', 'Text("Motion Loom"'))
-                  print('renamed', path)
-          about = 'shared/kotlin/app/absentmotion/ui/home/AboutScreen.kt'
-          text = open(about, encoding='utf-8').read()
-          mark = 'Body(stringResource(R.string.about_licence_line))'
-          assert mark in text
-          credit = 'Body("Based on AbsentMotion by the AbsentMotion authors, https://github.com/Comett1225/AbsentMotion")'
-          text = text.replace(mark, mark + '\n            Spacer(Modifier.height(12.dp))\n            ' + credit)
-          open(about, 'w', encoding='utf-8').write(text)
-          EOF
-          python3 /tmp/rename.py
-      - name: Use the Motion Loom icon
-        run: |
-          mkdir -p android/src/main/res/drawable-nodpi
-          curl -fsSL -o android/src/main/res/drawable-nodpi/ml_icon.png "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/motion-loom-app-icon.png"
-          printf '%s\n' '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">' '<background android:drawable="@drawable/ml_icon" />' '<foreground android:drawable="@android:color/transparent" />' '</adaptive-icon>' > android/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          curl -fsSL -o /tmp/customize.py "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/customize.py"
+          python3 /tmp/customize.py
       - name: Build Skia
         run: tools/build_skia.sh
       - name: Build an installable test APK
